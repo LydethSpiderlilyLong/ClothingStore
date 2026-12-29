@@ -1,0 +1,74 @@
+
+<div class="staff-layout">
+
+  <!-- Sidebar -->
+  <aside class="sidebar">
+
+    <div class="sidebar-brand">
+      <h2>SW30 Clothing Store</h2>
+      <span>STAFF PANEL</span>
+    </div>
+
+    <nav class="sidebar-menu">
+
+      <a
+        class="menu-item"
+        routerLink="/staff"
+        routerLinkActive="active"
+        [routerLinkActiveOptions]="{ exact: true }">
+        <span>Dashboard</span>
+      </a>
+
+      <a
+        class="menu-item"
+        routerLink="/staff/orders"
+        routerLinkActive="active">
+        <span>Orders</span>
+      </a>
+
+      <a
+        class="menu-item"
+        routerLink="/staff/inventory"
+        routerLinkActive="active">
+        <span>Inventory & Stock Movements</span>
+      </a>
+
+      <a
+        class="menu-item"
+        routerLink="/staff/reports"
+        routerLinkActive="active">
+        <span>Reports</span>
+      </a>
+
+    </nav>
+
+    <div class="sidebar-footer">
+
+      <div class="user-profile">
+        <div class="user-avatar">
+          {{ currentUser?.fullName?.charAt(0) || 'S' }}
+        </div>
+
+        <div class="user-details">
+          <strong>{{ currentUser?.fullName || 'Staff Member' }}</strong>
+          <span>Staff Account</span>
+        </div>
+      </div>
+
+      <button
+        type="button"
+        class="logout-button"
+        (click)="logout()">
+        Logout
+      </button>
+
+    </div>
+
+  </aside>
+
+  <!-- Main Content -->
+  <main class="main-content">
+    <router-outlet></router-outlet>
+  </main>
+
+</div>

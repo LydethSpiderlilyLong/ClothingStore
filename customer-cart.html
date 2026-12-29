@@ -1,0 +1,159 @@
+<div class="cart-page">
+  <div class="announcement-bar">SW30 CLOTHING STORE — YOUR STYLE, YOUR STORY</div>
+
+  <header class="store-header">
+    <button class="logo" type="button" (click)="goToDashboard()">SW30</button>
+
+    <nav>
+      <button type="button" (click)="goToDashboard()">HOME</button>
+      <button type="button" (click)="continueShopping()">SHOP</button>
+    </nav>
+
+    <div class="header-actions">
+      <span>MY SHOPPING BAG</span>
+      <button type="button" (click)="logout()">LOGOUT</button>
+    </div>
+  </header>
+
+  <main class="cart-container">
+    <div class="page-heading">
+      <div>
+        <span>SW30 / YOUR SELECTION</span>
+        <h1>SHOPPING BAG</h1>
+      </div>
+      <button class="continue-link" type="button" (click)="continueShopping()">
+        ← CONTINUE SHOPPING
+      </button>
+    </div>
+
+    @if (loading) {
+      <div class="loading-state">Loading your shopping bag...</div>
+    } @else {
+      @if (errorMessage) {
+        <div class="message error-message">{{ errorMessage }}</div>
+      }
+
+      @if (successMessage) {
+        <div class="message success-message">{{ successMessage }}</div>
+      }
+
+      @if (cart && cart.items.length > 0) {
+        <div class="cart-layout">
+          <section class="cart-items">
+            <div class="items-heading">
+              <span>PRODUCT</span>
+              <span>QUANTITY</span>
+              <span>SUBTOTAL</span>
+            </div>
+
+            @for (item of cart.items; track item.CartItemID) {
+              <article class="cart-item">
+                <div class="product-details">
+                  <div class="product-image">
+                    @if (item.ImageURL) {
+                      <img [src]="item.ImageURL" [alt]="item.ProductName">
+                    } @else {
+                      <span>SW30</span>
+                    }
+                  </div>
+
+                  <div class="product-info">
+                    <h3>{{ item.ProductName }}</h3>
+                    <p>SKU: {{ item.SKU }}</p>
+                    <p>Size: {{ item.Size }} / Color: {{ item.Color }}</p>
+                    <p class="unit-price">${{ item.Price | number:'1.2-2' }}</p>
+
+                    <button
+                      class="remove-button"
+                      type="button"
+                      (click)="removeItem(item)">
+                      REMOVE
+                    </button>
+                  </div>
+                </div>
+
+                <div class="quantity-control">
+                  <button
+                    type="button"
+                    (click)="decreaseQuantity(item)"
+                    [disabled]="item.Quantity <= 1 || updatingItemId === item.CartItemID">
+                    −
+                  </button>
+
+                  <span>{{ item.Quantity }}</span>
+
+                  <button
+                    type="button"
+                    (click)="increaseQuantity(item)"
+                    [disabled]="item.Quantity >= item.StockQuantity || updatingItemId === item.CartItemID">
+                    +
+                  </button>
+                </div>
+
+                <div class="item-subtotal">
+                  ${{ item.Subtotal | number:'1.2-2' }}
+                </div>
+              </article>
+            }
+
+            <div class="cart-bottom-actions">
+              <button type="button" (click)="continueShopping()">
+                ← CONTINUE SHOPPING
+              </button>
+              <button type="button" class="clear-button" (click)="clearCart()">
+                CLEAR BAG
+              </button>
+            </div>
+          </section>
+
+          <aside class="order-summary">
+            <h2>ORDER SUMMARY</h2>
+
+            <div class="summary-row">
+              <span>Items</span>
+              <span>{{ cart.totalItems }}</span>
+            </div>
+
+            <div class="summary-row">
+              <span>Subtotal</span>
+              <span>${{ cart.subtotal | number:'1.2-2' }}</span>
+            </div>
+
+            <div class="summary-note">
+              Shipping and any applicable discounts will be calculated at checkout.
+            </div>
+
+            <div class="summary-total">
+              <span>ESTIMATED TOTAL</span>
+              <strong>${{ cart.subtotal | number:'1.2-2' }}</strong>
+            </div>
+
+            <button
+              class="checkout-button"
+              type="button"
+              (click)="goToCheckout()">
+              PROCEED TO CHECKOUT →
+            </button>
+
+            <p class="secure-note">THANK YOU FOR SHOPPING WITH SW30</p>
+          </aside>
+        </div>
+      } @else {
+        <div class="empty-cart">
+          <div class="empty-icon">♡</div>
+          <h2>YOUR BAG IS EMPTY</h2>
+          <p>Looks like you haven't found your favorite pieces yet.</p>
+          <button type="button" (click)="continueShopping()">
+            DISCOVER OUR COLLECTION →
+          </button>
+        </div>
+      }
+    }
+  </main>
+
+  <footer class="store-footer">
+    <h2>SW30</h2>
+    <p>FASHION IS A WAY TO EXPRESS YOURSELF.</p>
+    <span>© 2026 SW30 CLOTHING STORE. ALL RIGHTS RESERVED.</span>
+  </footer>
+</div>

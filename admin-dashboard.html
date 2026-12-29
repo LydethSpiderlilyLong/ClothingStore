@@ -1,0 +1,238 @@
+
+<div class="dashboard-page">
+
+  <!-- Welcome Header -->
+  <section class="welcome-banner">
+    <div class="welcome-text">
+      <span class="welcome-label">ADMINISTRATOR DASHBOARD</span>
+      <h1>Welcome back, {{ currentUser?.fullName }}!</h1>
+      <p>Here's an overview of your clothing store's performance.</p>
+      <span class="today-date">{{ today | date:'EEEE, dd MMMM yyyy' }}</span>
+    </div>
+
+    <div class="welcome-icon">
+      <span>✦</span>
+    </div>
+  </section>
+
+  <!-- Loading -->
+  <div class="loading-message" *ngIf="loading">
+    Loading your store dashboard...
+  </div>
+
+  <!-- Error -->
+  <div class="error-message" *ngIf="errorMessage">
+    {{ errorMessage }}
+  </div>
+
+  <!-- Dashboard Statistics -->
+  <section class="stats-grid">
+
+    <div class="stat-card sales-card">
+      <div class="stat-top">
+        <div class="stat-icon">💰</div>
+        <span class="stat-label">TOTAL SALES</span>
+      </div>
+      <h2>{{ formatCurrency(totalSales) }}</h2>
+      <p>Store sales to date</p>
+    </div>
+
+    <div class="stat-card orders-card">
+      <div class="stat-top">
+        <div class="stat-icon">🛍️</div>
+        <span class="stat-label">TOTAL ORDERS</span>
+      </div>
+      <h2>{{ totalOrders }}</h2>
+      <p>All recorded orders</p>
+    </div>
+
+    <div class="stat-card pending-card">
+      <div class="stat-top">
+        <div class="stat-icon">⏳</div>
+        <span class="stat-label">PENDING ORDERS</span>
+      </div>
+      <h2>{{ pendingOrders }}</h2>
+      <p>Orders waiting for confirmation</p>
+    </div>
+
+    <div class="stat-card stock-card">
+      <div class="stat-top">
+        <div class="stat-icon">📦</div>
+        <span class="stat-label">LOW STOCK ITEMS</span>
+      </div>
+      <h2>{{ lowStockCount }}</h2>
+      <p>Variants with stock of 10 or less</p>
+    </div>
+
+  </section>
+
+  <!-- Main Dashboard Grid -->
+  <section class="main-dashboard-grid">
+
+    <!-- Sales Chart -->
+    <div class="dashboard-panel sales-panel">
+      <div class="panel-header">
+        <div>
+          <h2>Sales Overview</h2>
+          <p>Daily sales performance · Last 7 days</p>
+        </div>
+        <span class="panel-icon">📈</span>
+      </div>
+
+      <div class="sales-chart" *ngIf="dailySales.length > 0">
+        <div class="chart-column" *ngFor="let day of dailySales">
+          <span class="chart-value">
+            {{ formatCurrency(day.TotalSales) }}
+          </span>
+
+          <div class="chart-bar-area">
+            <div
+              class="chart-bar"
+              [style.height.%]="getBarHeight(day.TotalSales)">
+            </div>
+          </div>
+
+          <span class="chart-label">
+            {{ day.SalesDate | date:'EEE' }}
+          </span>
+        </div>
+      </div>
+
+      <div class="empty-message" *ngIf="!loading && dailySales.length === 0">
+        No sales data available for the last 7 days.
+      </div>
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="dashboard-panel quick-panel">
+      <div class="panel-header">
+        <div>
+          <h2>Quick Actions</h2>
+          <p>Manage your store easily</p>
+        </div>
+        <span class="panel-icon">⚡</span>
+      </div>
+
+      <div class="quick-actions">
+        <a routerLink="/admin/products" class="quick-action">
+          <span class="quick-action-icon purple">👕</span>
+          <span>
+            <strong>Products</strong>
+            <small>Manage products</small>
+          </span>
+          <span class="action-arrow">›</span>
+        </a>
+
+        <a routerLink="/admin/orders" class="quick-action">
+          <span class="quick-action-icon blue">🛍️</span>
+          <span>
+            <strong>Orders</strong>
+            <small>Manage customer orders</small>
+          </span>
+          <span class="action-arrow">›</span>
+        </a>
+
+        <a routerLink="/admin/inventory" class="quick-action">
+          <span class="quick-action-icon orange">📦</span>
+          <span>
+            <strong>Inventory</strong>
+            <small>Check stock levels</small>
+          </span>
+          <span class="action-arrow">›</span>
+        </a>
+
+        <a routerLink="/admin/reports" class="quick-action">
+          <span class="quick-action-icon green">📊</span>
+          <span>
+            <strong>Reports</strong>
+            <small>View store performance</small>
+          </span>
+          <span class="action-arrow">›</span>
+        </a>
+      </div>
+    </div>
+
+  </section>
+
+  <!-- Bottom Dashboard Grid -->
+  <section class="bottom-dashboard-grid">
+
+    <!-- Recent Orders -->
+    <div class="dashboard-panel">
+      <div class="panel-header">
+        <div>
+          <h2>Recent Orders</h2>
+          <p>Latest customer transactions</p>
+        </div>
+        <a routerLink="/admin/orders" class="view-all-link">View All →</a>
+      </div>
+
+      <div class="table-wrapper" *ngIf="recentOrders.length > 0">
+        <table>
+          <thead>
+            <tr>
+              <th>Order</th>
+              <th>Customer</th>
+              <th>Date</th>
+              <th>Total</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            <tr *ngFor="let order of recentOrders">
+              <td class="order-number">{{ order.OrderNumber }}</td>
+              <td>{{ order.CustomerName || 'N/A' }}</td>
+              <td>{{ order.CreatedAt | date:'dd MMM yyyy' }}</td>
+              <td class="order-total">{{ formatCurrency(order.TotalAmount) }}</td>
+              <td>
+                <span class="status-badge" [ngClass]="getStatusClass(order.OrderStatus)">
+                  {{ order.OrderStatus }}
+                </span>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="empty-message" *ngIf="!loading && recentOrders.length === 0">
+        No orders have been placed yet.
+      </div>
+    </div>
+
+    <!-- Low Stock Alert -->
+    <div class="dashboard-panel stock-panel">
+      <div class="panel-header">
+        <div>
+          <h2>Low Stock Alert</h2>
+          <p>Items that may need restocking</p>
+        </div>
+        <span class="panel-icon warning-icon">⚠️</span>
+      </div>
+
+      <div class="stock-list" *ngIf="lowStockItems.length > 0">
+        <div class="stock-item" *ngFor="let item of lowStockItems.slice(0, 5)">
+          <div class="stock-item-info">
+            <strong>{{ item.ProductName }}</strong>
+            <small>{{ item.SKU }} · {{ item.Size }} · {{ item.Color }}</small>
+          </div>
+
+          <span class="stock-quantity">
+            {{ item.StockQuantity }} left
+          </span>
+        </div>
+      </div>
+
+      <div class="empty-message" *ngIf="!loading && lowStockItems.length === 0">
+        <span>✓</span>
+        All stock levels look good!
+      </div>
+
+      <a routerLink="/admin/inventory" class="stock-link">
+        Manage Inventory →
+      </a>
+    </div>
+
+  </section>
+
+</div>

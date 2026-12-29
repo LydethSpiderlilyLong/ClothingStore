@@ -1,0 +1,468 @@
+<div class="orders-page">
+
+  <!-- Page Header -->
+  <header class="page-header">
+    <div>
+      <h1>Order Management</h1>
+      <p>Manage and track customer orders.</p>
+    </div>
+
+    <button
+      type="button"
+      class="refresh-button"
+      (click)="loadOrders()"
+      [disabled]="isLoading">
+      Refresh Orders
+    </button>
+  </header>
+
+  <!-- Messages -->
+  @if (successMessage) {
+    <div class="success-message">{{ successMessage }}</div>
+  }
+
+  @if (errorMessage && !showDetailsModal) {
+    <div class="error-message">{{ errorMessage }}</div>
+  }
+
+  <!-- Summary Cards -->
+  <section class="summary-grid">
+
+    <div class="summary-card">
+      <span>Total Orders</span>
+      <h2>{{ totalOrders }}</h2>
+    </div>
+
+    <div class="summary-card">
+      <span>Pending Orders</span>
+      <h2>{{ pendingOrders }}</h2>
+    </div>
+
+    <div class="summary-card">
+      <span>Processing Orders</span>
+      <h2>{{ processingOrders }}</h2>
+    </div>
+
+    <div class="summary-card">
+      <span>Completed Orders</span>
+      <h2>{{ completedOrders }}</h2>
+    </div>
+
+  </section>
+
+  <!-- Orders Table -->
+  <section class="orders-section">
+
+    <div class="table-toolbar">
+
+      <input
+        type="text"
+        placeholder="Search order number or customer..."
+        [(ngModel)]="searchTerm"
+        (ngModelChange)="onSearchChange()">
+
+      <select
+        [(ngModel)]="selectedStatus"
+        (ngModelChange)="onStatusFilterChange()">
+
+        <option value="All">All Statuses</option>
+
+        @for (status of statuses; track status) {
+          <option [value]="status">{{ status }}</option>
+        }
+
+      </select>
+
+    </div>
+
+    @if (isLoading) {
+      <div class="loading-message">Loading orders...</div>
+    }
+    @else if (filteredOrders.length === 0) {
+      <div class="empty-message">No orders found.</div>
+    }
+    @else {
+
+      <div class="table-container">
+
+        <table>
+
+          <thead>
+            <tr>
+              <th>Order Number</th>
+              <th>Customer</th>
+              <th>Date</th>
+              <th>Items</th>
+              <th>Total</th>
+              <th>Payment</th>
+              <th>Payment Status</th>
+              <th>Order Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+
+          <tbody>
+
+            @for (order of paginatedOrders; track order.OrderID) {
+
+              <tr>
+
+                <td>
+                  <strong>{{ order.OrderNumber }}</strong>
+                </td>
+
+                <td>
+                  <div class="customer-info">
+                    <strong>{{ order.CustomerName || 'N/A' }}</strong>
+                    <small>{{ order.CustomerEmail || '' }}</small>
+                  </div>
+                </td>
+
+                <td>{{ order.CreatedAt | date:'dd MMM yyyy' }}</td>
+
+                <td>{{ order.TotalItems }}</td>
+
+                <td class="amount">
+                  ${{ order.TotalAmount | number:'1.2-2' }}
+                </td>
+
+                <td>{{ order.PaymentMethod }}</td>
+
+                <td>
+                  <span
+                    class="payment-badge"
+                    [ngClass]="getPaymentClass(order.PaymentStatus)">
+                    {{ order.PaymentStatus || 'N/A' }}
+                  </span>
+                </td>
+
+                <td>
+                  <span
+                    class="status-badge"
+                    [ngClass]="getStatusClass(order.OrderStatus)">
+                    {{ order.OrderStatus }}
+                  </span>
+                </td>
+
+                <td>
+                  <div class="action-buttons">
+
+                    <button
+                      type="button"
+                      class="view-button"
+                      (click)="openOrderDetails(order)">
+                      View
+                    </button>
+
+                    @if (getAvailableStatuses(order).length > 0) {
+                      <button
+                        type="button"
+                        class="update-button"
+                        (click)="openStatusModal(order)">
+                        Update
+                      </button>
+                    }
+
+                  </div>
+                </td>
+
+              </tr>
+
+            }
+
+          </tbody>
+
+        </table>
+
+      </div>
+
+      <!-- Pagination -->
+      <div class="pagination">
+
+        <span>
+          Showing {{ (currentPage - 1) * itemsPerPage + 1 }}
+          -
+          {{ (currentPage - 1) * itemsPerPage + paginatedOrders.length }}
+          of {{ filteredOrders.length }} orders
+        </span>
+
+        <div class="pagination-buttons">
+
+          <button
+            type="button"
+            (click)="changePage(currentPage - 1)"
+            [disabled]="currentPage === 1">
+            Previous
+          </button>
+
+          @for (page of pageNumbers; track page) {
+            <button
+              type="button"
+              [class.active]="currentPage === page"
+              (click)="changePage(page)">
+              {{ page }}
+            </button>
+          }
+
+          <button
+            type="button"
+            (click)="changePage(currentPage + 1)"
+            [disabled]="currentPage === totalPages">
+            Next
+          </button>
+
+        </div>
+
+      </div>
+
+    }
+
+  </section>
+
+</div>
+
+
+<!-- ORDER DETAILS MODAL -->
+@if (showDetailsModal) {
+
+  <div class="modal-overlay" (click)="closeDetailsModal()">
+
+    <div class="modal-content details-modal"
+      (click)="$event.stopPropagation()">
+
+      <div class="modal-header">
+        <div>
+          <h2>Order Details</h2>
+          <p>Complete order information</p>
+        </div>
+
+        <button
+          type="button"
+          class="close-button"
+          (click)="closeDetailsModal()">
+          ×
+        </button>
+      </div>
+
+      @if (isLoadingDetails) {
+        <div class="loading-message">Loading order details...</div>
+      }
+      @else if (errorMessage) {
+        <div class="error-message">{{ errorMessage }}</div>
+      }
+      @else if (selectedOrder) {
+
+        <div class="details-body">
+
+          <div class="detail-grid">
+
+            <div>
+              <label>Order Number</label>
+              <strong>{{ selectedOrder.OrderNumber }}</strong>
+            </div>
+
+            <div>
+              <label>Order Date</label>
+              <strong>{{ selectedOrder.CreatedAt | date:'dd MMM yyyy, hh:mm a' }}</strong>
+            </div>
+
+            <div>
+              <label>Customer</label>
+              <strong>{{ selectedOrder.CustomerName || 'N/A' }}</strong>
+            </div>
+
+            <div>
+              <label>Email</label>
+              <strong>{{ selectedOrder.CustomerEmail || 'N/A' }}</strong>
+            </div>
+
+            <div>
+              <label>Phone</label>
+              <strong>{{ selectedOrder.CustomerPhone || 'N/A' }}</strong>
+            </div>
+
+            <div>
+              <label>Payment Method</label>
+              <strong>{{ selectedOrder.PaymentMethod }}</strong>
+            </div>
+
+            <div>
+              <label>Payment Status</label>
+              <strong>{{ selectedOrder.PaymentStatus || 'N/A' }}</strong>
+            </div>
+
+            <div>
+              <label>Order Status</label>
+              <strong>{{ selectedOrder.OrderStatus }}</strong>
+            </div>
+
+          </div>
+
+          <div class="address-section">
+            <label>Shipping Address</label>
+            <p>{{ selectedOrder.ShippingAddress }}</p>
+          </div>
+
+          @if (selectedOrder.Notes) {
+            <div class="address-section">
+              <label>Order Notes</label>
+              <p>{{ selectedOrder.Notes }}</p>
+            </div>
+          }
+
+          <h3>Order Items</h3>
+
+          <div class="items-table-container">
+
+            <table class="items-table">
+
+              <thead>
+                <tr>
+                  <th>Product</th>
+                  <th>SKU</th>
+                  <th>Size</th>
+                  <th>Color</th>
+                  <th>Qty</th>
+                  <th>Price</th>
+                  <th>Subtotal</th>
+                </tr>
+              </thead>
+
+              <tbody>
+
+                @for (item of selectedOrder.items; track item.OrderItemID) {
+
+                  <tr>
+                    <td>{{ item.ProductName }}</td>
+                    <td>{{ item.SKU }}</td>
+                    <td>{{ item.Size }}</td>
+                    <td>{{ item.Color }}</td>
+                    <td>{{ item.Quantity }}</td>
+                    <td>${{ item.UnitPrice | number:'1.2-2' }}</td>
+                    <td>${{ item.Subtotal | number:'1.2-2' }}</td>
+                  </tr>
+
+                }
+
+              </tbody>
+
+            </table>
+
+          </div>
+
+          <div class="order-total">
+
+            <div>
+              <span>Subtotal</span>
+              <strong>${{ selectedOrder.Subtotal | number:'1.2-2' }}</strong>
+            </div>
+
+            <div>
+              <span>Discount</span>
+              <strong>${{ selectedOrder.Discount | number:'1.2-2' }}</strong>
+            </div>
+
+            <div>
+              <span>Shipping Fee</span>
+              <strong>${{ selectedOrder.ShippingFee | number:'1.2-2' }}</strong>
+            </div>
+
+            <div class="grand-total">
+              <span>Total Amount</span>
+              <strong>${{ selectedOrder.TotalAmount | number:'1.2-2' }}</strong>
+            </div>
+
+          </div>
+
+        </div>
+
+      }
+
+    </div>
+
+  </div>
+
+}
+
+
+<!-- UPDATE STATUS MODAL -->
+@if (showStatusModal && orderToUpdate) {
+
+  <div class="modal-overlay" (click)="closeStatusModal()">
+
+    <div class="modal-content status-modal"
+      (click)="$event.stopPropagation()">
+
+      <div class="modal-header">
+        <div>
+          <h2>Update Order Status</h2>
+          <p>{{ orderToUpdate.OrderNumber }}</p>
+        </div>
+
+        <button
+          type="button"
+          class="close-button"
+          (click)="closeStatusModal()">
+          ×
+        </button>
+      </div>
+
+      <div class="form-body">
+
+        <div class="status-info">
+          <label>Current Status</label>
+
+          <span
+            class="status-badge"
+            [ngClass]="getStatusClass(orderToUpdate.OrderStatus)">
+            {{ orderToUpdate.OrderStatus }}
+          </span>
+        </div>
+
+        <div class="form-group">
+
+          <label for="newStatus">New Status</label>
+
+          <select
+            id="newStatus"
+            [(ngModel)]="newStatus">
+
+            @for (status of getAvailableStatuses(orderToUpdate); track status) {
+              <option [value]="status">{{ status }}</option>
+            }
+
+          </select>
+
+        </div>
+
+        @if (formError) {
+          <div class="error-message">{{ formError }}</div>
+        }
+
+        <div class="modal-actions">
+
+          <button
+            type="button"
+            class="cancel-button"
+            (click)="closeStatusModal()"
+            [disabled]="isSaving">
+            Cancel
+          </button>
+
+          <button
+            type="button"
+            class="save-button"
+            (click)="submitStatusUpdate()"
+            [disabled]="isSaving">
+            {{ isSaving ? 'Updating...' : 'Update Status' }}
+          </button>
+
+        </div>
+
+      </div>
+
+    </div>
+
+  </div>
+
+}

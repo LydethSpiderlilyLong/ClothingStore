@@ -1,0 +1,215 @@
+<div class="storefront">
+
+  <div class="announcement-bar">
+    SW30 CLOTHING STORE
+    <span>COMPLETE YOUR ORDER</span>
+  </div>
+
+  <header class="store-header">
+    <button class="store-logo" type="button" (click)="goToDashboard()">SW30</button>
+
+    <nav class="main-navigation">
+      <button type="button" (click)="goToDashboard()">HOME</button>
+      <button type="button" (click)="goToShop()">COLLECTION</button>
+      <button type="button" (click)="goToOrders()">MY ORDERS</button>
+    </nav>
+
+    <div class="header-actions">
+      <button type="button" class="cart-link" (click)="goToCart()">BAG</button>
+      <button type="button" class="logout-link" (click)="logout()">LOGOUT</button>
+    </div>
+  </header>
+
+  <main class="checkout-page">
+
+    <div class="page-heading">
+      <span>SW30 / YOUR SHOPPING BAG</span>
+      <h1>CHECKOUT</h1>
+      <p>Almost yours. Complete your delivery information below.</p>
+    </div>
+
+    @if (loadingCart) {
+      <div class="loading-state">Loading your shopping bag...</div>
+    } @else if (completedOrder) {
+
+      <section class="success-section">
+        <div class="success-icon">✓</div>
+        <span>ORDER CONFIRMED</span>
+        <h2>THANK YOU FOR YOUR ORDER!</h2>
+        <p>{{ successMessage }}</p>
+
+        <div class="order-number">
+          ORDER NUMBER
+          <strong>{{ completedOrder.orderNumber }}</strong>
+        </div>
+
+        <p class="success-note">
+          Your order is currently {{ completedOrder.orderStatus }}.
+          Payment status: {{ completedOrder.paymentStatus }}.
+        </p>
+
+        <button type="button" class="primary-button" (click)="goToOrders()">
+          VIEW MY ORDERS →
+        </button>
+
+        <button type="button" class="text-button" (click)="goToShop()">
+          CONTINUE SHOPPING
+        </button>
+      </section>
+
+    } @else if (!cart || cart.items.length === 0) {
+
+      <section class="empty-checkout">
+        <h2>YOUR BAG IS EMPTY</h2>
+        <p>Add something you love before checking out.</p>
+        <button type="button" class="primary-button" (click)="goToShop()">
+          EXPLORE COLLECTION →
+        </button>
+      </section>
+
+    } @else {
+
+      @if (errorMessage) {
+        <div class="error-message">{{ errorMessage }}</div>
+      }
+
+      <div class="checkout-layout">
+
+        <section class="checkout-form-section">
+          <div class="form-heading">
+            <span>01</span>
+            <h2>DELIVERY INFORMATION</h2>
+          </div>
+
+          <label for="shippingAddress">Shipping Address *</label>
+          <textarea
+            id="shippingAddress"
+            name="shippingAddress"
+            [(ngModel)]="shippingAddress"
+            maxlength="500"
+            rows="4"
+            placeholder="Enter your complete delivery address, including street, district, city and phone number."
+            required>
+          </textarea>
+
+          <div class="form-heading payment-heading">
+            <span>02</span>
+            <h2>PAYMENT METHOD</h2>
+          </div>
+
+          <label class="payment-option">
+            <input
+              type="radio"
+              name="paymentMethod"
+              value="COD"
+              [(ngModel)]="paymentMethod">
+            <span>
+              <strong>CASH ON DELIVERY</strong>
+              <small>Pay when your order arrives.</small>
+            </span>
+          </label>
+
+          <label class="payment-option">
+            <input
+              type="radio"
+              name="paymentMethod"
+              value="Online"
+              [(ngModel)]="paymentMethod">
+            <span>
+              <strong>ONLINE PAYMENT</strong>
+              <small>Simulation only. No real payment gateway is connected.</small>
+            </span>
+          </label>
+
+          <div class="form-heading notes-heading">
+            <span>03</span>
+            <h2>ORDER NOTES</h2>
+          </div>
+
+          <label for="notes">Additional Notes (Optional)</label>
+          <textarea
+            id="notes"
+            name="notes"
+            [(ngModel)]="notes"
+            maxlength="500"
+            rows="3"
+            placeholder="Any special delivery instructions?">
+          </textarea>
+
+          <button
+            type="button"
+            class="primary-button place-order-button"
+            [disabled]="placingOrder"
+            (click)="placeOrder()">
+            @if (placingOrder) {
+              PLACING ORDER...
+            } @else {
+              PLACE ORDER →
+            }
+          </button>
+
+          <button type="button" class="back-link" (click)="goToCart()">
+            ← BACK TO SHOPPING BAG
+          </button>
+        </section>
+
+        <aside class="order-summary">
+          <span class="summary-label">YOUR ORDER</span>
+          <h2>ORDER SUMMARY</h2>
+
+          <div class="summary-items">
+            @for (item of cart.items; track item.CartItemID) {
+              <div class="summary-item">
+                <div class="summary-image">
+                  @if (item.ImageURL) {
+                    <img [src]="item.ImageURL" [alt]="item.ProductName">
+                  } @else {
+                    <span>SW30</span>
+                  }
+                </div>
+
+                <div class="summary-product">
+                  <strong>{{ item.ProductName }}</strong>
+                  <small>{{ item.Size }} / {{ item.Color }}</small>
+                  <small>Quantity: {{ item.Quantity }}</small>
+                </div>
+
+                <strong class="item-price">
+                  ${{ item.Subtotal | number:'1.2-2' }}
+                </strong>
+              </div>
+            }
+          </div>
+
+          <div class="summary-line">
+            <span>Subtotal</span>
+            <strong>${{ cart.subtotal | number:'1.2-2' }}</strong>
+          </div>
+
+          <div class="summary-line">
+            <span>Shipping</span>
+            <strong>FREE</strong>
+          </div>
+
+          <div class="summary-total">
+            <span>TOTAL</span>
+            <strong>${{ cart.subtotal | number:'1.2-2' }}</strong>
+          </div>
+
+          <p class="summary-note">
+            Your order total will be calculated using the prices stored in our system.
+          </p>
+        </aside>
+
+      </div>
+    }
+
+  </main>
+
+  <footer class="store-footer">
+    <div class="footer-brand">SW30</div>
+    <p>FASHION IS A WAY TO EXPRESS YOURSELF.</p>
+    <span>© 2026 SW30 CLOTHING STORE. ALL RIGHTS RESERVED.</span>
+  </footer>
+
+</div>

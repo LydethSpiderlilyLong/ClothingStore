@@ -1,0 +1,482 @@
+
+<div class="categories-page">
+
+  <!-- Page Header -->
+  <header class="page-header">
+    <div>
+      <h1>Categories</h1>
+      <p>Manage your clothing store categories.</p>
+    </div>
+
+    <button
+      type="button"
+      class="add-button"
+      (click)="openAddForm()">
+      + Add Category
+    </button>
+  </header>
+
+  <!-- Success Message -->
+  @if (successMessage) {
+    <div class="success-message">
+      {{ successMessage }}
+    </div>
+  }
+
+  <!-- Summary Cards -->
+  <section class="categories-summary">
+
+    <div class="summary-card">
+      <h3>Total Categories</h3>
+      <p>{{ totalCategories }}</p>
+    </div>
+
+    <div class="summary-card">
+      <h3>Active Categories</h3>
+      <p>{{ activeCategories }}</p>
+    </div>
+
+    <div class="summary-card">
+      <h3>Inactive Categories</h3>
+      <p>{{ inactiveCategories }}</p>
+    </div>
+
+  </section>
+
+  <!-- Categories Table -->
+  <section class="categories-table-section">
+
+    <div class="table-header">
+      <h2>Category List</h2>
+
+      <div class="table-actions">
+        <span class="category-count">
+          {{ filteredCategories.length }} categories found
+        </span>
+
+        <input
+          type="text"
+          placeholder="Search by category name or ID..."
+          class="search-input"
+          [(ngModel)]="searchTerm"
+          (ngModelChange)="onSearchChange()">
+      </div>
+    </div>
+
+    <!-- Loading -->
+    @if (isLoading) {
+      <div class="loading-message">
+        Loading categories...
+      </div>
+    }
+
+    <!-- Error -->
+    @if (errorMessage) {
+      <div class="error-message">
+        {{ errorMessage }}
+      </div>
+    }
+
+    <!-- Table -->
+    @if (!isLoading && !errorMessage) {
+
+      <div class="table-container">
+
+        <table>
+          <thead>
+            <tr>
+              <th>Category ID</th>
+              <th>Category Name</th>
+              <th>Description</th>
+              <th>Status</th>
+              <th>Created At</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+
+          <tbody>
+
+            @for (category of paginatedCategories; track category.CategoryID) {
+
+              <tr>
+                <td>{{ category.CategoryID }}</td>
+
+                <td class="category-name">
+                  {{ category.CategoryName }}
+                </td>
+
+                <td>
+                  {{ category.Description || '—' }}
+                </td>
+
+                <td>
+                  @if (category.IsActive) {
+                    <span class="status active">Active</span>
+                  } @else {
+                    <span class="status inactive">Inactive</span>
+                  }
+                </td>
+
+                <td>
+                  {{ category.CreatedAt | date:'mediumDate' }}
+                </td>
+
+                <td>
+
+                  <div class="category-actions">
+
+                    <button
+                      type="button"
+                      class="action-button"
+                      (click)="viewCategory(category)">
+                      View
+                    </button>
+
+                    <button
+                      type="button"
+                      class="action-button edit-button"
+                      (click)="openEditForm(category)">
+                      Edit
+                    </button>
+
+                    <button
+                      type="button"
+                      class="action-button status-button"
+                      [class.activate-button]="!category.IsActive"
+                      [class.deactivate-button]="category.IsActive"
+                      (click)="toggleCategoryStatus(category)"
+                      [disabled]="isUpdatingStatusCategoryId !== null">
+
+                      @if (isUpdatingStatusCategoryId === category.CategoryID) {
+                        Updating...
+                      } @else {
+                        {{ category.IsActive ? 'Deactivate' : 'Activate' }}
+                      }
+
+                    </button>
+
+                    <button
+                      type="button"
+                      class="action-button delete-button"
+                      (click)="deleteCategory(category.CategoryID)"
+                      [disabled]="isDeletingCategoryId !== null">
+
+                      {{ isDeletingCategoryId === category.CategoryID ? 'Deleting...' : 'Delete' }}
+
+                    </button>
+
+                  </div>
+
+                </td>
+              </tr>
+
+            } @empty {
+
+              <tr>
+                <td colspan="6" class="empty-message">
+                  No categories found.
+                </td>
+              </tr>
+
+            }
+
+          </tbody>
+        </table>
+
+      </div>
+
+    }
+
+    <!-- Pagination -->
+    @if (filteredCategories.length > 0 && !isLoading && !errorMessage) {
+
+      <div class="pagination">
+
+        <div class="pagination-info">
+          Showing
+          {{ (currentPage - 1) * itemsPerPage + 1 }}
+          to
+          {{ currentPage * itemsPerPage > filteredCategories.length
+            ? filteredCategories.length
+            : currentPage * itemsPerPage }}
+          of {{ filteredCategories.length }} categories
+        </div>
+
+        <div class="pagination-buttons">
+
+          <button
+            type="button"
+            class="pagination-button"
+            (click)="previousPage()"
+            [disabled]="currentPage === 1">
+            Previous
+          </button>
+
+          @for (page of pageNumbers; track page) {
+            <button
+              type="button"
+              class="pagination-button"
+              [class.active-page]="currentPage === page"
+              (click)="goToPage(page)">
+              {{ page }}
+            </button>
+          }
+
+          <button
+            type="button"
+            class="pagination-button"
+            (click)="nextPage()"
+            [disabled]="currentPage === totalPages">
+            Next
+          </button>
+
+        </div>
+
+      </div>
+
+    }
+
+  </section>
+
+  <!-- Add Category Modal -->
+  @if (showAddForm) {
+
+    <div class="modal-overlay">
+
+      <div class="category-modal">
+
+        <div class="modal-header">
+          <div>
+            <h2>Add New Category</h2>
+            <p>Enter the details of your new category.</p>
+          </div>
+
+          <button
+            type="button"
+            class="close-button"
+            (click)="closeAddForm()">
+            &times;
+          </button>
+        </div>
+
+        <form (ngSubmit)="createCategory()">
+
+          <div class="form-group">
+            <label for="categoryName">Category Name *</label>
+
+            <input
+              type="text"
+              id="categoryName"
+              name="categoryName"
+              [(ngModel)]="newCategory.categoryName"
+              placeholder="Enter category name"
+              minlength="2"
+              maxlength="100"
+              required>
+          </div>
+
+          <div class="form-group">
+            <label for="description">Description</label>
+
+            <textarea
+              id="description"
+              name="description"
+              [(ngModel)]="newCategory.description"
+              placeholder="Enter category description"
+              maxlength="1000"
+              rows="4">
+            </textarea>
+          </div>
+
+          @if (formError) {
+            <div class="error-message">
+              {{ formError }}
+            </div>
+          }
+
+          <div class="form-actions">
+
+            <button
+              type="button"
+              class="cancel-button"
+              (click)="closeAddForm()"
+              [disabled]="isSaving">
+              Cancel
+            </button>
+
+            <button
+              type="submit"
+              class="save-button"
+              [disabled]="isSaving">
+
+              {{ isSaving ? 'Saving...' : 'Save Category' }}
+
+            </button>
+
+          </div>
+
+        </form>
+
+      </div>
+
+    </div>
+
+  }
+
+  <!-- Edit Category Modal -->
+  @if (showEditForm) {
+
+    <div class="modal-overlay">
+
+      <div class="category-modal edit-modal">
+
+        <div class="modal-header">
+          <div>
+            <h2>Edit Category</h2>
+            <p>Update the category information.</p>
+          </div>
+
+          <button
+            type="button"
+            class="close-button"
+            (click)="closeEditForm()"
+            [disabled]="isUpdating">
+            &times;
+          </button>
+        </div>
+
+        <form (ngSubmit)="updateCategory()">
+
+          <div class="form-group">
+            <label for="editCategoryName">Category Name *</label>
+
+            <input
+              type="text"
+              id="editCategoryName"
+              name="editCategoryName"
+              [(ngModel)]="editCategory.categoryName"
+              placeholder="Enter category name"
+              minlength="2"
+              maxlength="100"
+              required>
+          </div>
+
+          <div class="form-group">
+            <label for="editDescription">Description</label>
+
+            <textarea
+              id="editDescription"
+              name="editDescription"
+              [(ngModel)]="editCategory.description"
+              placeholder="Enter category description"
+              maxlength="1000"
+              rows="4">
+            </textarea>
+          </div>
+
+          @if (editFormError) {
+            <div class="error-message">
+              {{ editFormError }}
+            </div>
+          }
+
+          <div class="form-actions">
+
+            <button
+              type="button"
+              class="cancel-button"
+              (click)="closeEditForm()"
+              [disabled]="isUpdating">
+              Cancel
+            </button>
+
+            <button
+              type="submit"
+              class="save-button"
+              [disabled]="isUpdating">
+
+              {{ isUpdating ? 'Updating...' : 'Update Category' }}
+
+            </button>
+
+          </div>
+
+        </form>
+
+      </div>
+
+    </div>
+
+  }
+
+  <!-- View Category Details Modal -->
+  @if (showViewModal && selectedCategory; as category) {
+
+    <div class="modal-overlay">
+
+      <div class="category-modal view-modal">
+
+        <div class="modal-header">
+          <div>
+            <h2>Category Details</h2>
+            <p>View complete category information.</p>
+          </div>
+
+          <button
+            type="button"
+            class="close-button"
+            (click)="closeViewModal()">
+            &times;
+          </button>
+        </div>
+
+        <div class="category-details">
+
+          <div class="detail-row">
+            <span>Category ID</span>
+            <strong>{{ category.CategoryID }}</strong>
+          </div>
+
+          <div class="detail-row">
+            <span>Category Name</span>
+            <strong>{{ category.CategoryName }}</strong>
+          </div>
+
+          <div class="detail-row">
+            <span>Description</span>
+            <strong>{{ category.Description || 'No description' }}</strong>
+          </div>
+
+          <div class="detail-row">
+            <span>Status</span>
+
+            @if (category.IsActive) {
+              <span class="status active">Active</span>
+            } @else {
+              <span class="status inactive">Inactive</span>
+            }
+          </div>
+
+          <div class="detail-row">
+            <span>Created At</span>
+            <strong>{{ category.CreatedAt | date:'medium' }}</strong>
+          </div>
+
+        </div>
+
+        <div class="form-actions">
+          <button
+            type="button"
+            class="cancel-button"
+            (click)="closeViewModal()">
+            Close
+          </button>
+        </div>
+
+      </div>
+
+    </div>
+
+  }
+
+</div>

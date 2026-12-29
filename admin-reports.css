@@ -1,0 +1,314 @@
+
+.reports-page {
+  padding: 30px;
+  background: #f8fafc;
+  min-height: 100%;
+}
+
+/* Page Header */
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 25px;
+}
+
+.page-header h1 {
+  margin: 0 0 8px;
+  font-size: 26px;
+  color: #1e293b;
+}
+
+.page-header p {
+  margin: 0;
+  color: #64748b;
+}
+
+button {
+  border: none;
+  border-radius: 6px;
+  padding: 10px 16px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.primary-button {
+  background: #2563eb;
+  color: white;
+}
+
+.primary-button:hover {
+  background: #1d4ed8;
+}
+
+.reset-button {
+  background: #e2e8f0;
+  color: #334155;
+}
+
+.reset-button:hover {
+  background: #cbd5e1;
+}
+
+/* Messages */
+.error-message {
+  padding: 13px 16px;
+  margin-bottom: 20px;
+  background: #fee2e2;
+  color: #b91c1c;
+  border-radius: 6px;
+}
+
+.loading-message {
+  padding: 15px;
+  margin-bottom: 20px;
+  text-align: center;
+  background: #eff6ff;
+  color: #1d4ed8;
+  border-radius: 6px;
+}
+
+.empty-message {
+  padding: 30px;
+  text-align: center;
+  color: #64748b;
+  background: white;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+}
+
+/* Section Headings */
+.section-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+  margin-bottom: 18px;
+}
+
+.section-heading h2 {
+  margin: 0 0 6px;
+  color: #1e293b;
+  font-size: 18px;
+}
+
+.section-heading p {
+  margin: 0;
+  color: #64748b;
+  font-size: 13px;
+}
+
+/* Filters */
+.filter-section {
+  background: white;
+  padding: 22px;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  margin-bottom: 25px;
+}
+
+.filter-controls {
+  display: flex;
+  align-items: flex-end;
+  gap: 15px;
+  margin-top: 20px;
+}
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.form-group label,
+.year-filter label {
+  color: #475569;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+input,
+select {
+  height: 38px;
+  padding: 0 10px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  outline: none;
+  color: #334155;
+  background: white;
+}
+
+input:focus,
+select:focus {
+  border-color: #2563eb;
+}
+
+/* Summary Cards */
+.summary-section {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 15px;
+  margin-bottom: 25px;
+}
+
+.summary-card {
+  padding: 20px;
+  background: white;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+}
+
+.summary-card span {
+  display: block;
+  color: #64748b;
+  font-size: 13px;
+  margin-bottom: 12px;
+}
+
+.summary-card h2 {
+  margin: 0;
+  color: #1e293b;
+  font-size: 23px;
+}
+
+/* Report Sections */
+.report-section {
+  padding: 22px;
+  margin-bottom: 22px;
+  background: white;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+}
+
+.table-container {
+  width: 100%;
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+thead {
+  background: #f1f5f9;
+}
+
+th,
+td {
+  padding: 14px 15px;
+  border-bottom: 1px solid #e2e8f0;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+th {
+  color: #475569;
+  font-weight: 600;
+}
+
+td {
+  color: #334155;
+}
+
+tbody tr:hover {
+  background: #f8fafc;
+}
+
+.amount {
+  font-weight: 600;
+  color: #15803d;
+}
+
+/* Year Filters */
+.year-filter {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.year-filter input {
+  width: 110px;
+}
+
+.year-filter select {
+  min-width: 90px;
+}
+
+/* Print Button */
+.header-actions {
+  display: flex;
+  gap: 10px;
+}
+
+.print-button {
+  background: #15803d;
+  color: white;
+}
+
+.print-button:hover {
+  background: #166534;
+}
+
+/* Print Layout */
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 15mm;
+  }
+
+  .reports-page {
+    padding: 0;
+    background: white;
+    min-height: auto;
+  }
+
+  .page-header {
+    margin-bottom: 20px;
+  }
+
+  .header-actions,
+  .filter-section,
+  .loading-message,
+  .error-message {
+    display: none !important;
+  }
+
+  .summary-section {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .summary-card,
+  .report-section {
+    border: 1px solid #ccc;
+    break-inside: avoid;
+    box-shadow: none;
+  }
+
+  .report-section {
+    margin-bottom: 15px;
+    padding: 12px;
+  }
+
+  .table-container {
+    overflow: visible;
+  }
+
+  table {
+    width: 100%;
+    font-size: 10px;
+  }
+
+  th,
+  td {
+    padding: 7px;
+    font-size: 10px;
+    white-space: normal;
+  }
+
+  body {
+    background: white;
+  }
+}

@@ -1,0 +1,129 @@
+<div class="orders-page">
+  <div class="announcement-bar">SW30 CLOTHING STORE — YOUR STYLE, YOUR STORY</div>
+
+  <header class="store-header">
+    <button class="logo" type="button" (click)="goToDashboard()">SW30</button>
+
+    <nav>
+      <button type="button" (click)="goToDashboard()">HOME</button>
+      <button type="button" (click)="continueShopping()">SHOP</button>
+      <button type="button" (click)="goToCart()">MY BAG</button>
+    </nav>
+
+    <button class="logout-button" type="button" (click)="logout()">LOGOUT</button>
+  </header>
+
+  <main class="orders-container">
+    <div class="page-heading">
+      <div>
+        <span>SW30 / YOUR ACCOUNT</span>
+        <h1>MY ORDERS</h1>
+        <p>View your purchases and keep track of your orders.</p>
+      </div>
+
+      <button class="shop-link" type="button" (click)="continueShopping()">
+        CONTINUE SHOPPING →
+      </button>
+    </div>
+
+    @if (loading) {
+      <div class="loading-state">Loading your orders...</div>
+    } @else {
+      @if (errorMessage) {
+        <div class="message error-message">{{ errorMessage }}</div>
+      }
+
+      @if (successMessage) {
+        <div class="message success-message">{{ successMessage }}</div>
+      }
+
+      @if (orders.length > 0) {
+        <div class="orders-summary">
+          <div>
+            <span>TOTAL ORDERS</span>
+            <strong>{{ orders.length }}</strong>
+          </div>
+          <div>
+            <span>PENDING ORDERS</span>
+            <strong>{{ orders.filter(o => o.OrderStatus === 'Pending').length }}</strong>
+          </div>
+        </div>
+
+        <section class="orders-list">
+          @for (order of orders; track order.OrderID) {
+            <article class="order-card">
+              <div class="order-header">
+                <div>
+                  <span class="order-label">ORDER NUMBER</span>
+                  <h2>{{ order.OrderNumber }}</h2>
+                  <p>{{ order.CreatedAt | date:'dd MMM yyyy, hh:mm a' }}</p>
+                </div>
+
+                <span class="status-badge" [ngClass]="getStatusClass(order.OrderStatus)">
+                  {{ order.OrderStatus }}
+                </span>
+              </div>
+
+              <div class="order-information">
+                <div>
+                  <span>ITEMS</span>
+                  <strong>{{ order.TotalItems }}</strong>
+                </div>
+
+                <div>
+                  <span>PAYMENT METHOD</span>
+                  <strong>{{ order.PaymentMethod }}</strong>
+                </div>
+
+                <div>
+                  <span>PAYMENT STATUS</span>
+                  <strong [ngClass]="getStatusClass(order.PaymentStatus || 'Pending')">
+                    {{ order.PaymentStatus || 'Pending' }}
+                  </strong>
+                </div>
+
+                <div>
+                  <span>ORDER TOTAL</span>
+                  <strong>${{ order.TotalAmount | number:'1.2-2' }}</strong>
+                </div>
+              </div>
+
+              <div class="order-footer">
+                <span>THANK YOU FOR SHOPPING WITH SW30</span>
+
+                @if (canCancel(order)) {
+                  <button
+                    type="button"
+                    class="cancel-button"
+                    [disabled]="cancellingOrderId === order.OrderID"
+                    (click)="cancelOrder(order)">
+                    {{ cancellingOrderId === order.OrderID ? 'CANCELLING...' : 'CANCEL ORDER' }}
+                  </button>
+                } @else if (order.OrderStatus === 'Cancelled') {
+                  <span class="cancelled-label">ORDER CANCELLED</span>
+                } @else {
+                  <span class="order-status-label">{{ order.OrderStatus | uppercase }}</span>
+                }
+              </div>
+            </article>
+          }
+        </section>
+      } @else {
+        <div class="empty-orders">
+          <div class="empty-icon">♡</div>
+          <h2>NO ORDERS YET</h2>
+          <p>Your next favorite outfit is waiting for you.</p>
+          <button type="button" (click)="continueShopping()">
+            DISCOVER OUR COLLECTION →
+          </button>
+        </div>
+      }
+    }
+  </main>
+
+  <footer class="store-footer">
+    <h2>SW30</h2>
+    <p>FASHION IS A WAY TO EXPRESS YOURSELF.</p>
+    <span>© 2026 SW30 CLOTHING STORE. ALL RIGHTS RESERVED.</span>
+  </footer>
+</div>

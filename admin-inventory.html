@@ -1,0 +1,507 @@
+
+<div class="inventory-page">
+
+  <!-- Page Header -->
+  <header class="page-header">
+    <div>
+      <h1>Inventory Management</h1>
+      <p>Monitor product stock and manage inventory movements.</p>
+    </div>
+
+    <button
+      type="button"
+      class="history-button"
+      (click)="openHistory()">
+      Movement History
+    </button>
+  </header>
+
+  <!-- Success Message -->
+  @if (successMessage) {
+    <div class="success-message">
+      {{ successMessage }}
+    </div>
+  }
+
+  <!-- Summary Cards -->
+  <section class="inventory-summary">
+
+    <div class="summary-card">
+      <h3>Total Variants</h3>
+      <p>{{ totalVariants }}</p>
+    </div>
+
+    <div class="summary-card">
+      <h3>Total Stock Units</h3>
+      <p>{{ totalStock }}</p>
+    </div>
+
+    <div class="summary-card">
+      <h3>Low Stock Variants</h3>
+      <p class="low-stock-number">{{ lowStockCount }}</p>
+    </div>
+
+  </section>
+
+  <!-- Inventory Table -->
+  <section class="inventory-table-section">
+
+    <div class="table-header">
+      <h2>Inventory List</h2>
+
+      <div class="table-actions">
+
+        <input
+          type="text"
+          class="search-input"
+          placeholder="Search product, SKU, size..."
+          [(ngModel)]="searchTerm"
+          (ngModelChange)="onSearchChange()">
+
+      </div>
+    </div>
+
+    <!-- Low Stock Filter -->
+    <div class="filter-section">
+
+      <label class="threshold-label">
+        Low Stock Threshold:
+        <input
+          type="number"
+          min="0"
+          [(ngModel)]="lowStockThreshold"
+          (ngModelChange)="updateLowStockThreshold()">
+      </label>
+
+      <button
+        type="button"
+        class="low-stock-filter"
+        [class.filter-active]="showLowStockOnly"
+        (click)="toggleLowStockFilter()">
+
+        {{ showLowStockOnly ? 'Show All Inventory' : 'Show Low Stock Only' }}
+
+      </button>
+
+    </div>
+
+    @if (isLoading) {
+      <div class="loading-message">
+        Loading inventory...
+      </div>
+    }
+
+    @if (errorMessage) {
+      <div class="error-message">
+        {{ errorMessage }}
+      </div>
+    }
+
+    @if (!isLoading && !errorMessage) {
+
+      <div class="table-container">
+
+        <table>
+
+          <thead>
+            <tr>
+              <th>Variant ID</th>
+              <th>Product</th>
+              <th>Category</th>
+              <th>SKU</th>
+              <th>Size</th>
+              <th>Color</th>
+              <th>Stock</th>
+              <th>Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+
+          <tbody>
+
+            @for (item of paginatedInventory; track item.VariantID) {
+
+              <tr>
+
+                <td>{{ item.VariantID }}</td>
+
+                <td class="product-name">
+                  {{ item.ProductName }}
+                </td>
+
+                <td>{{ item.CategoryName || '-' }}</td>
+
+                <td>{{ item.SKU }}</td>
+
+                <td>{{ item.Size }}</td>
+
+                <td>{{ item.Color }}</td>
+
+                <td>
+                  <strong
+                    [class.low-stock-text]="item.StockQuantity <= lowStockThreshold">
+                    {{ item.StockQuantity }}
+                  </strong>
+                </td>
+
+                <td>
+
+                  @if (!item.IsActive) {
+                    <span class="status inactive">
+                      Inactive
+                    </span>
+                  } @else if (item.StockQuantity === 0) {
+                    <span class="status out-of-stock">
+                      Out of Stock
+                    </span>
+                  } @else if (item.StockQuantity <= lowStockThreshold) {
+                    <span class="status low-stock">
+                      Low Stock
+                    </span>
+                  } @else {
+                    <span class="status in-stock">
+                      In Stock
+                    </span>
+                  }
+
+                </td>
+
+                <td>
+
+                  <div class="inventory-actions">
+
+                    <button
+                      type="button"
+                      class="action-button stock-in-button"
+                      (click)="openStockModal(item, 'Stock In')">
+                      Stock In
+                    </button>
+
+                    <button
+                      type="button"
+                      class="action-button stock-out-button"
+                      [disabled]="item.StockQuantity === 0"
+                      (click)="openStockModal(item, 'Stock Out')">
+                      Stock Out
+                    </button>
+
+                    <button
+                      type="button"
+                      class="action-button history-row-button"
+                      (click)="openHistory(item)">
+                      History
+                    </button>
+
+                  </div>
+
+                </td>
+
+              </tr>
+
+            } @empty {
+
+              <tr>
+                <td colspan="9" class="empty-message">
+                  No inventory records found.
+                </td>
+              </tr>
+
+            }
+
+          </tbody>
+
+        </table>
+
+      </div>
+
+      <!-- Pagination -->
+      @if (totalPages > 1) {
+
+        <div class="pagination">
+
+          <span class="pagination-info">
+            Page {{ currentPage }} of {{ totalPages }}
+          </span>
+
+          <div class="pagination-buttons">
+
+            <button
+              type="button"
+              class="pagination-button"
+              [disabled]="currentPage === 1"
+              (click)="previousPage()">
+              Previous
+            </button>
+
+            @for (page of pageNumbers; track page) {
+
+              <button
+                type="button"
+                class="pagination-button"
+                [class.active-page]="currentPage === page"
+                (click)="goToPage(page)">
+                {{ page }}
+              </button>
+
+            }
+
+            <button
+              type="button"
+              class="pagination-button"
+              [disabled]="currentPage === totalPages"
+              (click)="nextPage()">
+              Next
+            </button>
+
+          </div>
+
+        </div>
+
+      }
+
+    }
+
+  </section>
+
+</div>
+
+
+<!-- Stock In / Stock Out Modal -->
+@if (showStockModal && selectedItem) {
+
+  <div class="modal-overlay">
+
+    <div class="inventory-modal">
+
+      <div class="modal-header">
+
+        <div>
+          <h2>{{ selectedMovementType }}</h2>
+          <p>{{ selectedItem.ProductName }}</p>
+        </div>
+
+        <button
+          type="button"
+          class="close-button"
+          [disabled]="isSaving"
+          (click)="closeStockModal()">
+          &times;
+        </button>
+
+      </div>
+
+      <div class="item-information">
+
+        <div>
+          <span>SKU</span>
+          <strong>{{ selectedItem.SKU }}</strong>
+        </div>
+
+        <div>
+          <span>Size</span>
+          <strong>{{ selectedItem.Size }}</strong>
+        </div>
+
+        <div>
+          <span>Color</span>
+          <strong>{{ selectedItem.Color }}</strong>
+        </div>
+
+        <div>
+          <span>Current Stock</span>
+          <strong>{{ selectedItem.StockQuantity }}</strong>
+        </div>
+
+      </div>
+
+      <form (ngSubmit)="submitStockMovement()">
+
+        <div class="form-group">
+
+          <label for="stockQuantity">
+            Quantity
+          </label>
+
+          <input
+            id="stockQuantity"
+            type="number"
+            name="quantity"
+            min="1"
+            step="1"
+            required
+            [(ngModel)]="stockForm.quantity">
+
+        </div>
+
+        <div class="form-group">
+
+          <label for="stockReason">
+            Reason
+          </label>
+
+          <textarea
+            id="stockReason"
+            name="reason"
+            rows="3"
+            maxlength="255"
+            placeholder="Enter reason for stock movement..."
+            [(ngModel)]="stockForm.reason">
+          </textarea>
+
+        </div>
+
+        @if (formError) {
+          <div class="error-message">
+            {{ formError }}
+          </div>
+        }
+
+        <div class="form-actions">
+
+          <button
+            type="button"
+            class="cancel-button"
+            [disabled]="isSaving"
+            (click)="closeStockModal()">
+            Cancel
+          </button>
+
+          <button
+            type="submit"
+            class="save-button"
+            [disabled]="isSaving">
+
+            {{ isSaving ? 'Processing...' : 'Confirm' }}
+
+          </button>
+
+        </div>
+
+      </form>
+
+    </div>
+
+  </div>
+
+}
+
+
+<!-- Movement History Modal -->
+@if (showHistoryModal) {
+
+  <div class="modal-overlay">
+
+    <div class="inventory-modal history-modal">
+
+      <div class="modal-header">
+
+        <div>
+          <h2>Inventory Movement History</h2>
+          <p>Recent stock in and stock out records.</p>
+        </div>
+
+        <button
+          type="button"
+          class="close-button"
+          (click)="closeHistory()">
+          &times;
+        </button>
+
+      </div>
+
+      @if (isLoadingHistory) {
+
+        <div class="loading-message">
+          Loading movement history...
+        </div>
+
+      } @else if (movements.length === 0) {
+
+        <div class="empty-message">
+          No movement records found.
+        </div>
+
+      } @else {
+
+        <div class="table-container">
+
+          <table>
+
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Product</th>
+                <th>Movement</th>
+                <th>Quantity</th>
+                <th>Previous</th>
+                <th>New Stock</th>
+                <th>Performed By</th>
+                <th>Reason</th>
+              </tr>
+            </thead>
+
+            <tbody>
+
+              @for (movement of movements; track movement.MovementID) {
+
+                <tr>
+
+                  <td>
+                    {{ movement.CreatedAt | date:'short' }}
+                  </td>
+
+                  <td>
+                    {{ movement.ProductName }}
+                  </td>
+
+                  <td>
+
+                    <span
+                      class="movement-type"
+                      [class.stock-in-label]="movement.MovementType === 'Stock In'"
+                      [class.stock-out-label]="movement.MovementType === 'Stock Out'">
+
+                      {{ movement.MovementType }}
+
+                    </span>
+
+                  </td>
+
+                  <td>{{ movement.Quantity }}</td>
+
+                  <td>{{ movement.PreviousStock }}</td>
+
+                  <td>{{ movement.NewStock }}</td>
+
+                  <td>{{ movement.PerformedBy }}</td>
+
+                  <td>{{ movement.Reason || '-' }}</td>
+
+                </tr>
+
+              }
+
+            </tbody>
+
+          </table>
+
+        </div>
+
+      }
+
+      <div class="form-actions">
+
+        <button
+          type="button"
+          class="cancel-button"
+          (click)="closeHistory()">
+          Close
+        </button>
+
+      </div>
+
+    </div>
+
+  </div>
+
+}

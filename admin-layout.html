@@ -1,0 +1,83 @@
+<div class="admin-layout">
+
+  <!-- Sidebar -->
+  <aside class="sidebar">
+
+    <div class="sidebar-brand">
+      <h2>SW30 Clothing Store</h2>
+      <span>ADMIN PANEL</span>
+    </div>
+
+    <nav class="sidebar-menu">
+
+      <a class="menu-item" routerLink="/admin" [routerLinkActiveOptions]="{ exact: true }" routerLinkActive="active">
+
+        <span>Dashboard</span>
+
+      </a>
+
+      <a class="menu-item" routerLink="/admin/products" routerLinkActive="active">
+
+        <span>Products</span>
+
+      </a>
+
+      <a class="menu-item" routerLink="/admin/categories" routerLinkActive="active">
+
+        <span>Categories</span>
+
+      </a>
+
+      <a class="menu-item" routerLink="/admin/inventory" routerLinkActive="active">
+
+        <span>Inventory</span>
+
+      </a>
+
+      <a class="menu-item" routerLink="/admin/orders" routerLinkActive="active">
+        <span>Orders</span>
+      </a>
+
+      <a class="menu-item" routerLink="/admin/staff" routerLinkActive="active">
+        <span>Staff</span>
+      </a>
+      <a class="menu-item" routerLink="/admin/reports" routerLinkActive="active">
+        <span>Reports</span>
+      </a>
+
+    </nav>
+
+    <!-- Sidebar Footer -->
+    <div class="sidebar-footer">
+
+      <div class="user-profile">
+
+        <div class="user-avatar">
+          {{ currentUser?.fullName?.charAt(0) }}
+        </div>
+
+        <div class="user-details">
+          <strong>{{ currentUser?.fullName }}</strong>
+          <span>Administrator</span>
+        </div>
+
+      </div>
+
+      <button type="button" class="logout-button" (click)="logout()">
+
+        Logout
+
+      </button>
+
+    </div>
+
+  </aside>
+
+  <!-- Main Content -->
+  <main class="main-content">
+
+    <router-outlet></router-outlet>
+
+  </main>
+
+</div>

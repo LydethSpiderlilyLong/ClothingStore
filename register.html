@@ -1,0 +1,93 @@
+<div class="register-container">
+
+    <div class="register-card">
+
+        <div class="register-header">
+            <h1>Create Account</h1>
+            <p>Join our Clothing Store today</p>
+        </div>
+
+        <form (ngSubmit)="onRegister()" #registerForm="ngForm">
+
+            <div class="form-group">
+                <label for="fullName">Full Name</label>
+
+                <input type="text" id="fullName" name="fullName" [(ngModel)]="fullName"
+                    placeholder="Enter your full name" required />
+            </div>
+
+            <div class="form-group">
+                <label for="email">Email Address</label>
+
+                <input type="email" id="email" name="email" [(ngModel)]="email" placeholder="Enter your email" required
+                    email />
+            </div>
+
+            <div class="form-group">
+                <label for="phone">Phone Number</label>
+
+                <input type="tel" id="phone" name="phone" [(ngModel)]="phone" placeholder="Enter your phone number" />
+            </div>
+
+            <div class="form-group">
+                <label for="address">Address</label>
+
+                <textarea id="address" name="address" [(ngModel)]="address" placeholder="Enter your address"
+                    rows="3"></textarea>
+            </div>
+
+            <div class="form-group">
+                <label for="password">Password</label>
+
+                <input [type]="showPassword ? 'text' : 'password'" id="password" name="password" [(ngModel)]="password"
+                    placeholder="Create a password" required minlength="6" />
+
+                <label class="show-password">
+                    <input type="checkbox" [(ngModel)]="showPassword" name="showPassword" />
+                    Show Password
+                </label>
+            </div>
+
+            <div class="form-group">
+                <label for="confirmPassword">Confirm Password</label>
+
+                <input [type]="showConfirmPassword ? 'text' : 'password'" id="confirmPassword" name="confirmPassword"
+                    [(ngModel)]="confirmPassword" placeholder="Confirm your password" required />
+
+                <label class="show-password">
+                    <input type="checkbox" [(ngModel)]="showConfirmPassword" name="showConfirmPassword" />
+                    Show Confirm Password
+                </label>
+            </div>
+            @if (errorMessage) {
+            <div class="error-message">
+                {{ errorMessage }}
+            </div>
+            }
+
+            @if (successMessage) {
+            <div class="success-message">
+                {{ successMessage }}
+            </div>
+            }
+
+            <button type="submit" [disabled]="registerForm.invalid || isLoading">
+                @if (isLoading) {
+                Creating Account...
+                } @else {
+                Register
+                }
+            </button>
+
+        </form>
+
+        <div class="login-link">
+            <p>
+                Already have an account?
+                <a routerLink="/login">Login</a>
+            </p>
+        </div>
+
+    </div>
+
+</div>

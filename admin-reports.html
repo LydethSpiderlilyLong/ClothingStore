@@ -1,0 +1,310 @@
+<div class="reports-page">
+<header class="page-header">
+    <div>
+        <h1>Reports</h1>
+        <p>Monitor sales performance and analyze store activity.</p>
+    </div>
+
+    <div class="header-actions">
+        <button
+            type="button"
+            class="print-button"
+            (click)="printReport()">
+            Print Report
+        </button>
+
+        <button
+            type="button"
+            class="reset-button"
+            (click)="resetFilters()">
+            Reset Filters
+        </button>
+    </div>
+</header>
+    @if (errorMessage) {
+    <div class="error-message">
+        {{ errorMessage }}
+    </div>
+    }
+
+    <!-- Date Filters -->
+    <section class="filter-section">
+        <div class="section-heading">
+            <h2>Sales Report Filters</h2>
+            <p>Filter sales reports by order date.</p>
+        </div>
+
+        <div class="filter-controls">
+            <div class="form-group">
+                <label for="dateFrom">Start Date</label>
+                <input type="date" id="dateFrom" [(ngModel)]="dateFrom">
+            </div>
+
+            <div class="form-group">
+                <label for="dateTo">End Date</label>
+                <input type="date" id="dateTo" [(ngModel)]="dateTo">
+            </div>
+
+            <button type="button" class="primary-button" (click)="applyFilters()">
+                Apply Filters
+            </button>
+        </div>
+    </section>
+
+    @if (isLoading) {
+    <div class="loading-message">
+        Loading reports...
+    </div>
+    }
+
+    <!-- Summary Cards -->
+    <section class="summary-section">
+        <div class="summary-card">
+            <span>Total Orders</span>
+            <h2>{{ summary.totalOrders }}</h2>
+        </div>
+
+        <div class="summary-card">
+            <span>Completed Sales</span>
+            <h2>{{ formatCurrency(summary.totalSales) }}</h2>
+        </div>
+
+        <div class="summary-card">
+            <span>Completed Orders</span>
+            <h2>{{ summary.completedOrders }}</h2>
+        </div>
+
+        <div class="summary-card">
+            <span>Pending Orders</span>
+            <h2>{{ summary.pendingOrders }}</h2>
+        </div>
+
+        <div class="summary-card">
+            <span>Cancelled Orders</span>
+            <h2>{{ summary.cancelledOrders }}</h2>
+        </div>
+    </section>
+
+    <!-- Daily Sales -->
+    <section class="report-section">
+        <div class="section-heading">
+            <h2>Daily Sales Report</h2>
+            <p>Sales performance grouped by order date.</p>
+        </div>
+
+        @if (dailySales.length === 0) {
+        <div class="empty-message">No daily sales records found.</div>
+        } @else {
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Total Orders</th>
+                        <th>Completed Orders</th>
+                        <th>Cancelled Orders</th>
+                        <th>Total Sales</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    @for (item of dailySales; track item.SalesDate) {
+                    <tr>
+                        <td>{{ item.SalesDate | date:'mediumDate' }}</td>
+                        <td>{{ item.TotalOrders }}</td>
+                        <td>{{ item.CompletedSales | currency:'USD' }}</td>
+                        <td>{{ item.CancelledOrders }}</td>
+                        <td class="amount">{{ formatCurrency(item.TotalSales) }}</td>
+                    </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        }
+    </section>
+
+    <!-- Monthly Sales -->
+    <section class="report-section">
+        <div class="section-heading">
+            <div>
+                <h2>Monthly Sales Report</h2>
+                <p>Monthly sales performance for a selected year.</p>
+            </div>
+
+            <div class="year-filter">
+                <label for="selectedYear">Year</label>
+                <input type="number" id="selectedYear" [(ngModel)]="selectedYear" min="2000" max="2100">
+
+                <button type="button" class="primary-button" (click)="applyYearFilter()">
+                    Apply
+                </button>
+            </div>
+        </div>
+
+        @if (monthlySales.length === 0) {
+        <div class="empty-message">No monthly sales records found.</div>
+        } @else {
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Month</th>
+                        <th>Total Orders</th>
+                        <th>Cancelled Orders</th>
+                        <th>Total Sales</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    @for (item of monthlySales; track item.SalesMonth) {
+                    <tr>
+                        <td>{{ formatMonth(item.SalesMonth) }}</td>
+                        <td>{{ item.TotalOrders }}</td>
+                        <td>{{ item.CancelledOrders }}</td>
+                        <td class="amount">{{ formatCurrency(item.TotalSales) }}</td>
+                    </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        }
+    </section>
+
+    <!-- Yearly Sales -->
+    <section class="report-section">
+        <div class="section-heading">
+            <div>
+                <h2>Yearly Sales Report</h2>
+                <p>Compare sales performance across different years.</p>
+            </div>
+
+            <div class="year-filter">
+                <label for="yearFrom">From</label>
+                <input type="number" id="yearFrom" [(ngModel)]="yearFrom" placeholder="Start year" min="2000"
+                    max="2100">
+
+                <label for="yearTo">To</label>
+                <input type="number" id="yearTo" [(ngModel)]="yearTo" placeholder="End year" min="2000" max="2100">
+
+                <button type="button" class="primary-button" (click)="applyYearRange()">
+                    Apply
+                </button>
+            </div>
+        </div>
+
+        @if (yearlySales.length === 0) {
+        <div class="empty-message">No yearly sales records found.</div>
+        } @else {
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Year</th>
+                        <th>Total Orders</th>
+                        <th>Cancelled Orders</th>
+                        <th>Total Sales</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    @for (item of yearlySales; track item.SalesYear) {
+                    <tr>
+                        <td>{{ item.SalesYear }}</td>
+                        <td>{{ item.TotalOrders }}</td>
+                        <td>{{ item.CancelledOrders }}</td>
+                        <td class="amount">{{ formatCurrency(item.TotalSales) }}</td>
+                    </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        }
+    </section>
+
+    <!-- Best Selling Products -->
+    <section class="report-section">
+        <div class="section-heading">
+            <div>
+                <h2>Best-Selling Products</h2>
+                <p>Products ranked by quantity sold from completed orders.</p>
+            </div>
+
+            <div class="year-filter">
+                <label for="bestSellingLimit">Show</label>
+                <select id="bestSellingLimit" [(ngModel)]="bestSellingLimit" (change)="applyFilters()">
+                    <option [ngValue]="5">Top 5</option>
+                    <option [ngValue]="10">Top 10</option>
+                    <option [ngValue]="20">Top 20</option>
+                    <option [ngValue]="50">Top 50</option>
+                </select>
+            </div>
+        </div>
+
+        @if (bestSellingProducts.length === 0) {
+        <div class="empty-message">No best-selling products found.</div>
+        } @else {
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Product</th>
+                        <th>Quantity Sold</th>
+                        <th>Orders</th>
+                        <th>Total Sales</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    @for (item of bestSellingProducts; track item.ProductID) {
+                    <tr>
+                        <td>{{ item.ProductName }}</td>
+                        <td>{{ item.TotalQuantitySold }}</td>
+                        <td>{{ item.TotalOrders }}</td>
+                        <td class="amount">{{ formatCurrency(item.TotalSales) }}</td>
+                    </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        }
+    </section>
+
+    <!-- Payment Methods -->
+    <section class="report-section">
+        <div class="section-heading">
+            <h2>Sales by Payment Method</h2>
+            <p>Compare Cash on Delivery and Online payment performance.</p>
+        </div>
+
+        @if (paymentMethodSales.length === 0) {
+        <div class="empty-message">No payment method records found.</div>
+        } @else {
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Payment Method</th>
+                        <th>Total Orders</th>
+                        <th>Pending</th>
+                        <th>Completed</th>
+                        <th>Completed Sales</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    @for (item of paymentMethodSales; track item.PaymentMethod) {
+                    <tr>
+                        <td>{{ item.PaymentMethod }}</td>
+                        <td>{{ item.TotalOrders }}</td>
+                        <td>{{ item.PendingOrders }}</td>
+                        <td>{{ item.CompletedOrders }}</td>
+                        <td class="amount">{{ formatCurrency(item.CompletedSales) }}</td>
+                    </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        }
+    </section>
+
+</div>

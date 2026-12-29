@@ -1,0 +1,607 @@
+<div class="products-page">
+
+  <!-- Page Header -->
+  <header class="page-header">
+    <div>
+      <h1>Products</h1>
+      <p>Manage your clothing store products.</p>
+    </div>
+
+    <button type="button" class="add-button" (click)="openAddForm()">
+      + Add Product
+    </button>
+  </header>
+
+  @if (successMessage) {
+  <div class="success-message">
+    {{ successMessage }}
+  </div>
+  }
+
+  <!-- Summary Cards -->
+  <section class="products-summary">
+
+    <div class="summary-card">
+      <h3>Total Products</h3>
+      <p>{{ totalProducts }}</p>
+    </div>
+
+    <div class="summary-card">
+      <h3>Active Products</h3>
+      <p>{{ activeProducts }}</p>
+    </div>
+
+    <div class="summary-card">
+      <h3>Inactive Products</h3>
+      <p>{{ inactiveProducts }}</p>
+    </div>
+
+  </section>
+
+  <!-- Products Table -->
+  <section class="products-table-section">
+
+    <div class="table-header">
+      <h2>Product List</h2>
+
+      <div class="table-actions">
+        <span class="product-count">
+          {{ filteredProducts.length }} products found
+        </span>
+
+        <input type="text" placeholder="Search by name, category or ID..." class="search-input"
+  [(ngModel)]="searchTerm" (ngModelChange)="onSearchChange()" />
+      </div>
+    </div>
+
+    @if (isLoading) {
+    <div class="loading-message">
+      Loading products...
+    </div>
+    }
+
+    @if (errorMessage) {
+    <div class="error-message">
+      {{ errorMessage }}
+    </div>
+    }
+
+    @if (!isLoading && !errorMessage) {
+    <div class="table-container">
+
+      <table>
+        <thead>
+          <tr>
+            <th>Product ID</th>
+            <th>Product Name</th>
+            <th>Category</th>
+            <th>Price</th>
+            <th>Status</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          @for (product of paginatedProducts; track product.ProductID) {
+          <tr>
+            <td>{{ product.ProductID }}</td>
+
+            <td class="product-name">
+              <div class="product-cell">
+
+                @if (product.ImageURL && !failedProductImages[product.ProductID]) {
+                <img class="product-thumbnail" [src]="getImageUrl(product.ImageURL)" [alt]="product.ProductName"
+                  (error)="onProductImageError(product.ProductID)" />
+                } @else {
+                <div class="product-thumbnail-placeholder">
+                  No Image
+                </div>
+                }
+
+                <span>{{ product.ProductName }}</span>
+
+              </div>
+            </td>
+
+            <td>{{ product.CategoryName }}</td>
+
+            <td>${{ product.Price | number:'1.2-2' }}</td>
+
+            <td>
+              @if (product.IsActive) {
+              <span class="status active">Active</span>
+              } @else {
+              <span class="status inactive">Inactive</span>
+              }
+            </td>
+
+            <td>
+
+              <div class="product-actions">
+
+                <button type="button" class="action-button" (click)="viewProduct(product.ProductID)">
+                  View
+                </button>
+
+                <button type="button" class="action-button edit-button" (click)="openEditForm(product.ProductID)">
+                  Edit
+                </button>
+
+                <button type="button" class="action-button status-button" [class.activate-button]="!product.IsActive"
+                  [class.deactivate-button]="product.IsActive" (click)="toggleProductStatus(product)"
+                  [disabled]="isUpdatingStatusProductId !== null">
+
+                  @if (isUpdatingStatusProductId === product.ProductID) {
+                  Updating...
+                  } @else {
+                  {{ product.IsActive ? 'Deactivate' : 'Activate' }}
+                  }
+
+                </button>
+
+
+                <button type="button" class="action-button delete-button" (click)="deleteProduct(product.ProductID)"
+                  [disabled]="isDeletingProductId !== null">
+
+                  {{ isDeletingProductId === product.ProductID ? 'Deleting...' : 'Delete' }}
+
+                </button>
+
+              </div>
+
+            </td>
+          </tr>
+          } @empty {
+          <tr>
+            <td colspan="6" class="empty-message">
+              No products found.
+            </td>
+          </tr>
+          }
+        </tbody>
+      </table>
+
+    </div>
+    }
+        <!-- Pagination -->
+    @if (filteredProducts.length > 0) {
+    <div class="pagination">
+
+      <div class="pagination-info">
+        Showing
+        {{ (currentPage - 1) * itemsPerPage + 1 }}
+        to
+        {{ currentPage * itemsPerPage > filteredProducts.length
+          ? filteredProducts.length
+          : currentPage * itemsPerPage }}
+        of {{ filteredProducts.length }} products
+      </div>
+
+      <div class="pagination-buttons">
+
+        <button
+          type="button"
+          class="pagination-button"
+          (click)="previousPage()"
+          [disabled]="currentPage === 1">
+          Previous
+        </button>
+
+        @for (page of pageNumbers; track page) {
+        <button
+          type="button"
+          class="pagination-button"
+          [class.active-page]="currentPage === page"
+          (click)="goToPage(page)">
+          {{ page }}
+        </button>
+        }
+
+        <button
+          type="button"
+          class="pagination-button"
+          (click)="nextPage()"
+          [disabled]="currentPage === totalPages">
+          Next
+        </button>
+
+      </div>
+
+    </div>
+    }
+
+  </section>
+
+  <!-- Add Product Form -->
+  @if (showAddForm) {
+  <div class="modal-overlay">
+
+    <div class="product-modal">
+
+      <div class="modal-header">
+        <div>
+          <h2>Add New Product</h2>
+          <p>Enter the details of your new product.</p>
+        </div>
+
+        <button type="button" class="close-button" (click)="closeAddForm()">
+          &times;
+        </button>
+      </div>
+
+      <form (ngSubmit)="createProduct()">
+
+        <!-- Category -->
+        <div class="form-group">
+          <label for="categoryId">Category *</label>
+
+          <select id="categoryId" name="categoryId" [(ngModel)]="newProduct.categoryId" required>
+
+            <option [ngValue]="0" disabled>
+              Select a category
+            </option>
+
+            @for (category of categories; track category.CategoryID) {
+            <option [ngValue]="category.CategoryID">
+              {{ category.CategoryName }}
+            </option>
+            }
+
+          </select>
+
+          @if (isLoadingCategories) {
+          <small>Loading categories...</small>
+          }
+
+          @if (categoryError) {
+          <small class="field-error">
+            {{ categoryError }}
+          </small>
+          }
+
+          @if (!isLoadingCategories && !categoryError && categories.length === 0) {
+          <small class="field-error">
+            No active categories available.
+          </small>
+          }
+        </div>
+
+        <!-- Product Name -->
+        <div class="form-group">
+          <label for="productName">Product Name *</label>
+
+          <input type="text" id="productName" name="productName" [(ngModel)]="newProduct.productName"
+            placeholder="Enter product name" maxlength="150" required />
+        </div>
+
+        <!-- Price -->
+        <div class="form-group">
+          <label for="price">Price ($) *</label>
+
+          <input type="number" id="price" name="price" [(ngModel)]="newProduct.price" placeholder="Enter price" min="0"
+            max="9999999999.99" step="0.01" required />
+        </div>
+
+        <!-- Description -->
+        <div class="form-group">
+          <label for="description">Description</label>
+
+          <textarea id="description" name="description" [(ngModel)]="newProduct.description"
+            placeholder="Enter product description" maxlength="1000" rows="4"></textarea>
+        </div>
+
+        <!-- Product Image Upload -->
+        <div class="form-group">
+          <label for="productImage">Product Image</label>
+
+          <input type="file" id="productImage" name="productImage" accept="image/jpeg,image/png,image/webp"
+            (change)="onImageSelected($event)" />
+
+          <small>
+            Accepted formats: JPG, PNG, WEBP. Maximum size: 5 MB.
+          </small>
+
+          @if (imageError) {
+          <small class="field-error">
+            {{ imageError }}
+          </small>
+          }
+
+          @if (selectedImagePreview) {
+          <div class="image-preview">
+            <img [src]="selectedImagePreview" alt="Selected product image" />
+          </div>
+          }
+        </div>
+
+        <!-- Optional External Image URL -->
+        <div class="form-group">
+          <label for="imageURL">Or enter an Image URL</label>
+
+          <input type="url" id="imageURL" name="imageURL" [(ngModel)]="newProduct.imageURL"
+            placeholder="https://example.com/image.jpg" />
+        </div>
+
+        @if (formError) {
+        <div class="error-message">
+          {{ formError }}
+        </div>
+        }
+
+        <!-- Form Buttons -->
+        <div class="form-actions">
+
+          <button type="button" class="cancel-button" (click)="closeAddForm()" [disabled]="isSaving">
+            Cancel
+          </button>
+
+          <button type="submit" class="save-button"
+            [disabled]="isSaving || isLoadingCategories || categories.length === 0">
+
+            {{ isSaving ? 'Saving...' : 'Save Product' }}
+
+          </button>
+
+        </div>
+
+      </form>
+
+    </div>
+
+  </div>
+  }
+
+  <!-- Edit Product Form -->
+  @if (showEditForm) {
+  <div class="modal-overlay">
+
+    <div class="product-modal edit-modal">
+
+      <div class="modal-header">
+        <div>
+          <h2>Edit Product</h2>
+          <p>Update the product information.</p>
+        </div>
+
+        <button type="button" class="close-button" (click)="closeEditForm()" [disabled]="isUpdating">
+          &times;
+        </button>
+      </div>
+
+      @if (isLoadingEdit) {
+      <div class="loading-message">
+        Loading product information...
+      </div>
+      }
+
+      @if (!isLoadingEdit && editingProductId !== null) {
+
+      <form (ngSubmit)="updateProduct()">
+
+        <!-- Category -->
+        <div class="form-group">
+          <label for="editCategoryId">Category *</label>
+
+          <select id="editCategoryId" name="editCategoryId" [(ngModel)]="editProduct.categoryId" required>
+
+            <option [ngValue]="0" disabled>
+              Select a category
+            </option>
+
+            @for (category of categories; track category.CategoryID) {
+            <option [ngValue]="category.CategoryID">
+              {{ category.CategoryName }}
+            </option>
+            }
+
+          </select>
+        </div>
+
+        <!-- Product Name -->
+        <div class="form-group">
+          <label for="editProductName">Product Name *</label>
+
+          <input type="text" id="editProductName" name="editProductName" [(ngModel)]="editProduct.productName"
+            placeholder="Enter product name" maxlength="150" required />
+        </div>
+
+        <!-- Price -->
+        <div class="form-group">
+          <label for="editPrice">Price ($) *</label>
+
+          <input type="number" id="editPrice" name="editPrice" [(ngModel)]="editProduct.price" placeholder="Enter price"
+            min="0" max="9999999999.99" step="0.01" required />
+        </div>
+
+        <!-- Description -->
+        <div class="form-group">
+          <label for="editDescription">Description</label>
+
+          <textarea id="editDescription" name="editDescription" [(ngModel)]="editProduct.description"
+            placeholder="Enter product description" maxlength="1000" rows="4"></textarea>
+        </div>
+
+        <!-- Current / New Product Image -->
+        <div class="form-group">
+          <label>Product Image Preview</label>
+
+          @if (editImagePreview) {
+          <div class="image-preview">
+            <img [src]="editImagePreview" alt="Product image preview" />
+          </div>
+          } @else {
+          <div class="detail-image-placeholder">
+            No Image Available
+          </div>
+          }
+
+          <label for="editProductImage">Choose Replacement Image</label>
+
+          <input type="file" id="editProductImage" name="editProductImage" accept="image/jpeg,image/png,image/webp"
+            (change)="onEditImageSelected($event)" />
+
+          <small>
+            Leave this empty to keep the current image.
+            JPG, PNG, WEBP. Maximum size: 5 MB.
+          </small>
+
+          @if (editImageError) {
+          <small class="field-error">
+            {{ editImageError }}
+          </small>
+          }
+        </div>
+
+        <!-- Optional External Image URL -->
+        <div class="form-group">
+          <label for="editImageURL">Or enter an Image URL</label>
+
+          <input type="url" id="editImageURL" name="editImageURL" [(ngModel)]="editProduct.imageURL"
+            placeholder="https://example.com/image.jpg" />
+        </div>
+
+        @if (editFormError) {
+        <div class="error-message">
+          {{ editFormError }}
+        </div>
+        }
+
+        <!-- Form Buttons -->
+        <div class="form-actions">
+
+          <button type="button" class="cancel-button" (click)="closeEditForm()" [disabled]="isUpdating">
+            Cancel
+          </button>
+
+          <button type="submit" class="save-button"
+            [disabled]="isUpdating || isLoadingCategories || categories.length === 0">
+
+            {{ isUpdating ? 'Updating...' : 'Update Product' }}
+
+          </button>
+
+        </div>
+
+      </form>
+
+      }
+
+      @if (editFormError && editingProductId === null && !isLoadingEdit) {
+      <div class="error-message">
+        {{ editFormError }}
+      </div>
+      }
+
+    </div>
+
+  </div>
+  }
+
+  <!-- View Product Details Modal -->
+  @if (showViewModal) {
+  <div class="modal-overlay">
+
+    <div class="product-modal view-modal">
+
+      <div class="modal-header">
+        <div>
+          <h2>Product Details</h2>
+          <p>View complete product information.</p>
+        </div>
+
+        <button type="button" class="close-button" (click)="closeViewModal()">
+          &times;
+        </button>
+      </div>
+
+      @if (isLoadingDetails) {
+      <div class="loading-message">
+        Loading product details...
+      </div>
+      }
+
+      @if (detailError) {
+      <div class="error-message">
+        {{ detailError }}
+      </div>
+      }
+
+      @if (selectedProduct; as product) {
+
+      <div class="product-details">
+
+        <!-- Product Image -->
+        <div class="detail-image-container">
+
+          @if (product.ImageURL && !detailImageFailed) {
+          <img class="detail-product-image" [src]="getImageUrl(product.ImageURL)" [alt]="product.ProductName"
+            (error)="onDetailImageError()" />
+          } @else {
+          <div class="detail-image-placeholder">
+            No Image Available
+          </div>
+          }
+
+        </div>
+
+        <div class="detail-row">
+          <span>Product ID</span>
+          <strong>{{ product.ProductID }}</strong>
+        </div>
+
+        <div class="detail-row">
+          <span>Product Name</span>
+          <strong>{{ product.ProductName }}</strong>
+        </div>
+
+        <div class="detail-row">
+          <span>Category</span>
+          <strong>{{ product.CategoryName }}</strong>
+        </div>
+
+        <div class="detail-row">
+          <span>Price</span>
+          <strong>${{ product.Price | number:'1.2-2' }}</strong>
+        </div>
+
+        <div class="detail-row">
+          <span>Description</span>
+          <strong>{{ product.Description || 'No description' }}</strong>
+        </div>
+
+        <div class="detail-row">
+          <span>Status</span>
+
+          @if (product.IsActive) {
+          <span class="status active">Active</span>
+          } @else {
+          <span class="status inactive">Inactive</span>
+          }
+        </div>
+
+        <div class="detail-row">
+          <span>Created At</span>
+          <strong>{{ product.CreatedAt | date:'medium' }}</strong>
+        </div>
+
+        <div class="detail-row">
+          <span>Updated At</span>
+          <strong>{{ product.UpdatedAt | date:'medium' }}</strong>
+        </div>
+
+      </div>
+
+      }
+
+      <div class="form-actions">
+        <button type="button" class="cancel-button" (click)="closeViewModal()">
+          Close
+        </button>
+      </div>
+
+    </div>
+
+  </div>
+  }
+
+</div>

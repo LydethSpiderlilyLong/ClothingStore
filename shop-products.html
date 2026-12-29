@@ -1,0 +1,294 @@
+
+<div class="shop-page">
+
+  <!-- Announcement Bar -->
+  <div class="announcement-bar">
+    FREE SHIPPING ON ORDERS OVER $50
+  </div>
+
+  <!-- Header -->
+  <header class="shop-header">
+    <div class="header-logo" (click)="goToDashboard()">
+      SW30<span>.</span>
+    </div>
+
+    <nav class="header-nav">
+      <a (click)="goToDashboard()">HOME</a>
+      <a class="active">SHOP</a>
+      <a (click)="goToCart()">MY CART</a>
+    </nav>
+
+    <div class="header-actions">
+      <button type="button" (click)="goToCart()">
+        <span class="cart-icon">🛍</span>
+        CART
+      </button>
+
+      <button type="button" class="logout-button" (click)="logout()">
+        LOGOUT
+      </button>
+    </div>
+  </header>
+
+  <!-- Page Banner -->
+  <section class="shop-banner">
+    <div>
+      <p class="eyebrow">DISCOVER YOUR STYLE</p>
+      <h1>THE COLLECTION</h1>
+      <p>Find your everyday essentials and new favorite looks.</p>
+    </div>
+  </section>
+
+  <!-- Shop Content -->
+  <main class="shop-content">
+
+    <div class="shop-heading">
+      <div>
+        <p class="eyebrow">SW30 CLOTHING STORE</p>
+        <h2>ALL PRODUCTS</h2>
+      </div>
+
+      <p class="product-count">
+        {{ filteredProducts.length }} PRODUCTS
+      </p>
+    </div>
+
+    <!-- Search and Filters -->
+    <section class="filter-section">
+
+      <div class="search-box">
+        <span>⌕</span>
+        <input
+          type="text"
+          placeholder="Search products..."
+          [(ngModel)]="searchText"
+        />
+      </div>
+
+      <div class="filter-controls">
+
+        <select [(ngModel)]="selectedCategory">
+          <option value="all">All Categories</option>
+          <option
+            *ngFor="let category of categories"
+            [value]="category.CategoryID"
+          >
+            {{ category.CategoryName }}
+          </option>
+        </select>
+
+        <select [(ngModel)]="sortOption">
+          <option value="newest">Newest First</option>
+          <option value="price-low">Price: Low to High</option>
+          <option value="price-high">Price: High to Low</option>
+          <option value="name">Name: A to Z</option>
+        </select>
+
+      </div>
+    </section>
+
+    <!-- Loading -->
+    <div class="loading-state" *ngIf="loading">
+      <div class="loader"></div>
+      <p>Loading our collection...</p>
+    </div>
+
+    <!-- Error -->
+    <div class="message error-message" *ngIf="errorMessage && !selectedProduct">
+      {{ errorMessage }}
+    </div>
+
+    <!-- Product Grid -->
+    <section class="product-grid" *ngIf="!loading">
+
+      <article
+        class="product-card"
+        *ngFor="let product of filteredProducts"
+      >
+
+        <div
+          class="product-image"
+          (click)="openProductDetails(product)"
+        >
+          <img
+            *ngIf="product.ImageURL"
+            [src]="product.ImageURL"
+            [alt]="product.ProductName"
+          />
+
+          <div class="image-placeholder" *ngIf="!product.ImageURL">
+            SW30
+          </div>
+
+          <span class="category-label">
+            {{ product.CategoryName }}
+          </span>
+
+          <button
+            type="button"
+            class="quick-view-button"
+            (click)="openProductDetails(product); $event.stopPropagation()"
+          >
+            QUICK VIEW
+          </button>
+        </div>
+
+        <div class="product-info">
+          <p class="product-category">
+            {{ product.CategoryName }}
+          </p>
+
+          <h3>{{ product.ProductName }}</h3>
+
+          <p class="product-price">
+            ${{ product.Price | number:'1.2-2' }}
+          </p>
+        </div>
+
+      </article>
+
+    </section>
+
+    <!-- Empty State -->
+    <div
+      class="empty-state"
+      *ngIf="!loading && filteredProducts.length === 0"
+    >
+      <h3>NO PRODUCTS FOUND</h3>
+      <p>Try changing your search or category filter.</p>
+
+      <button
+        type="button"
+        (click)="searchText = ''; selectedCategory = 'all'"
+      >
+        CLEAR FILTERS
+      </button>
+    </div>
+
+  </main>
+
+  <!-- Product Details Modal -->
+  <div
+    class="modal-overlay"
+    *ngIf="selectedProduct"
+    (click)="closeProductDetails()"
+  >
+
+    <div class="product-modal" (click)="$event.stopPropagation()">
+
+      <button
+        type="button"
+        class="close-modal"
+        (click)="closeProductDetails()"
+      >
+        ×
+      </button>
+
+      <div class="modal-image">
+        <img
+          *ngIf="selectedProduct.ImageURL"
+          [src]="selectedProduct.ImageURL"
+          [alt]="selectedProduct.ProductName"
+        />
+
+        <div
+          class="image-placeholder"
+          *ngIf="!selectedProduct.ImageURL"
+        >
+          SW30
+        </div>
+      </div>
+
+      <div class="modal-details">
+
+        <p class="eyebrow">
+          {{ selectedProduct.CategoryName }}
+        </p>
+
+        <h2>{{ selectedProduct.ProductName }}</h2>
+
+        <p class="modal-price">
+          ${{ selectedProduct.Price | number:'1.2-2' }}
+        </p>
+
+        <p class="product-description">
+          {{ selectedProduct.Description || 'Discover this style from our latest collection.' }}
+        </p>
+
+        <div class="variant-loading" *ngIf="variantLoading">
+          Loading available sizes and colors...
+        </div>
+
+        <div
+          class="variant-section"
+          *ngIf="!variantLoading && productVariants.length > 0"
+        >
+
+          <div class="variant-group">
+            <p>SELECT SIZE</p>
+
+            <div class="variant-options">
+              <button
+                type="button"
+                *ngFor="let size of availableSizes"
+                [class.selected]="selectedSize === size"
+                (click)="selectSize(size)"
+              >
+                {{ size }}
+              </button>
+            </div>
+          </div>
+
+          <div class="variant-group" *ngIf="selectedSize">
+            <p>SELECT COLOR</p>
+
+            <div class="variant-options">
+              <button
+                type="button"
+                *ngFor="let color of availableColors"
+                [class.selected]="selectedColor === color"
+                (click)="selectColor(color)"
+              >
+                {{ color }}
+              </button>
+            </div>
+          </div>
+
+          <p class="stock-message" *ngIf="selectedVariant">
+            {{ selectedVariant.StockQuantity }} available
+          </p>
+
+        </div>
+
+        <div
+          class="empty-variants"
+          *ngIf="!variantLoading && productVariants.length === 0"
+        >
+          No available sizes or colors for this product.
+        </div>
+
+        <p class="message error-message" *ngIf="errorMessage">
+          {{ errorMessage }}
+        </p>
+
+        <button
+          type="button"
+          class="add-cart-button"
+          [disabled]="!selectedVariant || addingToCart || variantLoading"
+          (click)="addToCart()"
+        >
+          {{ addingToCart ? 'ADDING...' : 'ADD TO CART' }}
+        </button>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <footer class="shop-footer">
+    <h2>SW30<span>.</span></h2>
+    <p>STYLE IS YOUR STORY.</p>
+    <p>© 2026 SW30 CLOTHING STORE. ALL RIGHTS RESERVED.</p>
+  </footer>
+
+</div>
